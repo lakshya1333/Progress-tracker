@@ -16,7 +16,9 @@ import { buildProfile } from "./analytics.js";
 import { demoProfile } from "./demo.js";
 import { compilePdf } from "./latex.js";
 
-const port = Number(process.env.APP_PORT) || 3000;
+// Hosts such as Render set PORT. Windows ignores letter case, so there it would read the database `port`.
+const port =
+  Number(process.env.APP_PORT || (process.platform !== "win32" && process.env.PORT)) || 3000;
 const host = process.env.APP_HOST || "127.0.0.1";
 const appUrl = process.env.APP_URL || `http://127.0.0.1:${port}`;
 const frontendUrl = process.env.FRONTEND_URL || appUrl;
@@ -54,6 +56,7 @@ async function loadProfile(username, token, { fresh = false } = {}) {
 // ---------- app ----------
 const app = express();
 app.disable("x-powered-by");
+if (secureCookies) app.set("trust proxy", 1); // behind the host's HTTPS proxy
 app.use(cookieParser());
 app.use(express.json({ limit: "20kb" }));
 app.use(session({
