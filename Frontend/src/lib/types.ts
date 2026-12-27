@@ -1,74 +1,43 @@
-
-export interface GithubUser {
-  username: string;
-  name: string;
-  avatar_url: string;
-  bio: string;
-  location: string;
-  company: string;
-  blog: string;
-  followers: number;
-  following: number;
-  created_at: string;
+export interface Repo {
+  githubId: number; name: string; url: string; description: string; isFork: boolean;
+  stars: number; forks: number; openIssues: number; language: string | null;
+  color: string | null; updatedAt: string; pushedAt: string;
 }
 
-export interface Repository {
-  id: number;
-  name: string;
-  description: string;
-  stargazers_count: number;
-  forks_count: number;
-  issues: number;
-  language: string;
-  updated_at: string;
-  url: string;
-  isPrivate: boolean;
-}
-
-export interface ContributionDay {
-  date: string;
-  count: number;
-  level: 0 | 1 | 2 | 3 | 4; 
-}
-
-export interface ContributionCalendar {
-  weeks: {
-    days: ContributionDay[];
+export interface Profile {
+  user: {
+    username: string; name: string; avatarUrl: string; bio: string; location: string;
+    company: string; blog: string; url: string; createdAt: string; followers: number; following: number;
+  };
+  totals: {
+    contributions: number; commits: number; reviews: number; pullRequests: number;
+    mergedPullRequests: number; issues: number; starred: number; repos: number;
+    stars: number; forks: number;
+  };
+  streak: { current: number; longest: number; activeDays: number; best: { date: string | null; count: number } };
+  calendar: { date: string; count: number }[];
+  weekdays: { name: string; count: number }[];
+  months: { month: string; count: number }[];
+  languages: { name: string; color: string; bytes: number; percentage: number }[];
+  repos: Repo[];
+  commits: { sha: string; message: string; repo: string; url: string; date: string }[];
+  score: { value: number; level: string; parts: { label: string; points: number; max: number }[] };
+  achievements: {
+    id: string; title: string; description: string; icon: string;
+    current: number; target: number; unlocked: boolean;
   }[];
-  totalContributions: number;
+  warnings: string[];
+  fetchedAt: string;
 }
 
-export interface Contribution {
-  date: string;
-  repositoryName: string;
-  type: "commit" | "issue" | "pr" | "review" | "other";
-  count: number;
-  title?: string;
-  url?: string;
+export interface Config {
+  login: boolean;
+  lookup: boolean;
+  user: { user_id: number; username: string } | null;
 }
 
-export interface LanguageStat {
-  name: string;
-  percentage: number;
-  color: string;
-}
+export type GoalMetric = "week" | "month" | "year" | "streak" | "stars" | "followers" | "repos";
 
-export interface GithubStats {
-  totalCommits: number;
-  totalPRs: number;
-  totalIssues: number;
-  totalRepos: number;
-  starsGiven: number;
-  starsReceived: number;
-  contributionCalendar: ContributionCalendar;
-  topLanguages: LanguageStat[];
-  recentActivity: Contribution[];
-  popularRepositories: Repository[];
-}
+export interface Goal { id: number; title: string; metric: GoalMetric; target: number; dueDate: string | null }
 
-export interface LanguageStat {
-  name: string;
-  percentage: number;
-  color: string;
-};
-
+export interface Snapshot { day: string; contributions: number; stars: number; followers: number; repos: number }

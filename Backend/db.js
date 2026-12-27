@@ -1,7 +1,6 @@
+import "./env.js";
 import pg from "pg";
 const { Pool } = pg;
-import dotenv from "dotenv";
-dotenv.config();
 
 const pool = new Pool({
   user: process.env.user,
@@ -288,7 +287,8 @@ $$ LANGUAGE plpgsql;
               NEW.user_id, 
               1
           FROM Repositories r
-          WHERE r.name = NEW.repo
+          WHERE r.name = split_part(NEW.repo, '/', 2)
+            AND r.user_id = NEW.user_id
           ON CONFLICT (repo_id, user_id) 
           DO UPDATE SET 
               contributions = Contributors.contributions + 1,
@@ -301,36 +301,47 @@ $$ LANGUAGE plpgsql;
       CREATE OR REPLACE TRIGGER after_commit_insert
       AFTER INSERT ON Commits
       FOR EACH ROW EXECUTE FUNCTION update_contributor_stats();
-    `);
 
-    console.log("Tables, triggers, and functions created successfully!");
-  } catch (err) {
-    console.error("Error creating tables, triggers, and functions:", err);
+      -- Additions for goals and progress history (safe to run on an existing database)
+      ALTER TABLE Repositories ADD COLUMN IF NOT EXISTS url VARCHAR(512);
+      ALTER TABLE Milestone_Details ADD COLUMN IF NOT EXISTS metric VARCHAR(50);
+      ALTER TABLE Milestone_Details ADD COLUMN IF NOT EXISTS target INT;
+
+      CREATE TABLE IF NOT EXISTS Snapshots (
+          user_id INT REFERENCES Users(user_id) ON DELETE CASCADE,
+          day DATE DEFAULT CURRENT_DATE,
+          contributions INT,
+          stars INT,
+          followers INT,
+          repos INT,
+          PRIMARY KEY (user_id, day)
+      );
+    `);
+    console.log("Database ready.");
   } finally {
     client.release();
   }
 };
 
-let isInitialized = false;
+let ready = false;
 
-const initializeDB = async () => {
-  if (!isInitialized) {
-    try {
-      await createTables();
-      isInitialized = true;
-    } catch (err) {
-      console.error("Database initialization failed:", err);
-      throw err;
-    }
+export const isDatabaseReady = () => ready;
+
+/** Creates the schema. The app still runs (without login and goals) if this fails. */
+export async function initializeDB() {
+  if (!process.env.database) {
+    console.warn("No database configured: login, goals and history are turned off.");
+    return false;
   }
-  return pool;
-};
+  try {
+    await createTables();
+    ready = true;
+  } catch (err) {
+    console.error("Database unavailable, login, goals and history are turned off:", err.message);
+  }
+  return ready;
+}
 
-// Immediately initialize the database when this module is imported
-initializeDB().catch(err => {
-  console.error("Fatal database initialization error:", err);
-  process.exit(1);
-});
+pool.on("error", (err) => console.error("Database connection error:", err.message));
 
-// Export the pool directly
 export default pool;
