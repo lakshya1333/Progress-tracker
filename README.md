@@ -163,7 +163,3 @@ Set `FRONTEND_URL=http://127.0.0.1:8080` to return to the dev server after signi
 ## 📄 License
 
 [MIT](LICENSE)
-
----
-
-<div align="center">Built by <a href="https://github.com/lakshya1333">Lakshya Jain</a></div>
