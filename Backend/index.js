@@ -170,7 +170,9 @@ api.get("/demo", (_req, res) => res.json(demoProfile()));
 api.get("/users/:username", limit, route(async (req, res) => {
   const { username } = req.params;
   if (!USERNAME.test(username)) return res.status(400).json({ error: "That is not a GitHub username." });
-  res.json(await loadProfile(username, process.env.GITHUB_TOKEN));
+  const profile = await loadProfile(username, process.env.GITHUB_TOKEN);
+  console.log(`Lookup: ${profile.user.username}`);
+  res.json(profile);
 }));
 
 api.get("/me/profile", limit, requireUser, route(async (req, res) => {
